@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Наше путешествие · Квест</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f6efe1; --paper-2:#efe4cf;
+    --ink:#3a2e26; --ink-soft:#6b5a4a;
+    --accent:#c0603a; --accent-2:#d98d4f;
+    --line:#d8c7a8; --ok:#5a8f5a; --err:#b04a3a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:'Manrope',system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 800px at 20% 10%, #fbf5e8 0%, transparent 60%),
+      radial-gradient(900px 700px at 90% 90%, #f2e6cf 0%, transparent 55%),
+      var(--paper);
+    overflow:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(58,46,38,.025) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(58,46,38,.02) 0 1px, transparent 1px 4px);
+    mix-blend-mode:multiply; z-index: 9999;
+  }
+  .screen{position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:24px;
+    opacity:0; visibility:hidden; transition:opacity .5s ease, visibility .5s}
+  .screen.active{opacity:1; visibility:visible}
+
+  #screen-intro {
+    background: linear-gradient(rgba(246, 239, 225, 0.6), rgba(246, 239, 225, 0.85)), url('assets/intro_bg.jpg') center/cover no-repeat;
+  }
+  #screen-intro .card {
+    max-width: 640px; 
+    text-align: center;
+    background: rgba(255, 252, 245, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: clamp(30px, 5vw, 50px);
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 30px 60px -40px rgba(58,46,38,.55);
+  }
+
+  .kicker{font-size:13px; letter-spacing:.32em; text-transform:uppercase;
+    color:var(--accent); font-weight:700; margin-bottom:14px}
+  h1{font-family:'Cormorant Garamond',serif; font-size:clamp(38px,7vw,72px);
+    line-height:1.02; margin:0 0 18px; font-weight:600}
+  .lead{font-size:clamp(15px,1.6vw,18px); color:var(--ink-soft);
+    line-height:1.65; margin:0 0 30px}
+  .btn{appearance:none; border:none; cursor:pointer; font-family:inherit;
+    font-weight:700; font-size:16px; padding:15px 34px; border-radius:999px;
+    background:linear-gradient(180deg,var(--accent-2),var(--accent));
+    color:#fff; letter-spacing:.02em;
+    box-shadow:0 10px 24px -10px rgba(192,96,58,.75), 0 2px 0 rgba(0,0,0,.06) inset;
+    transition:transform .18s ease, box-shadow .18s ease, filter .18s}
+  .btn:hover{transform:translateY(-2px); filter:brightness(1.04)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.5; cursor:not-allowed; transform:none}
+  .btn.ghost{background:transparent; color:var(--ink-soft); box-shadow:none;
+    border:1.5px solid var(--line); font-weight:600; padding:14px 22px; font-size:15px}
+  .btn.ghost:hover{background:rgba(216,199,168,.25)}
+
+  /* ПРЕДУПРЕЖДЕНИЕ О НАУШНИКАХ */
+  .intro-warning {
+    margin-top: 24px;
+    font-size: 13.5px;
+    color: var(--accent);
+    background: rgba(217, 141, 79, 0.12);
+    border: 1.5px dashed var(--accent-2);
+    padding: 12px 18px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: left;
+    box-shadow: 0 4px 15px -5px rgba(217, 141, 79, 0.3);
+    animation: pulseWarning 2.5s infinite;
+  }
+  @keyframes pulseWarning {
+    0% { transform: scale(1); box-shadow: 0 4px 15px -5px rgba(217, 141, 79, 0.3); }
+    50% { transform: scale(1.02); box-shadow: 0 6px 20px -5px rgba(217, 141, 79, 0.5); }
+    100% { transform: scale(1); box-shadow: 0 4px 15px -5px rgba(217, 141, 79, 0.3); }
+  }
+  .intro-warning .emoji { font-size: 24px; line-height: 1; }
+
+  #screen-map{padding:16px}
+  .map-head{width:100%; max-width:1100px; display:flex; align-items:center;
+    justify-content:space-between; gap:16px; margin-bottom:8px; flex-wrap:wrap}
+  .map-head h2{font-family:'Cormorant Garamond',serif;
+    font-size:clamp(22px,3vw,32px); margin:0; font-weight:600}
+  .progress{font-size:13px; color:var(--ink-soft); font-weight:600;
+    display:flex; align-items:center; gap:8px}
+  .progress .bar{width:130px; height:7px; border-radius:99px;
+    background:var(--line); overflow:hidden}
+  .progress .bar i{display:block; height:100%; width:0%;
+    background:linear-gradient(90deg,var(--accent-2),var(--accent));
+    transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .map-wrap{width:100%; max-width:1100px; flex:1; display:flex;
+    align-items:center; justify-content:center; min-height:0}
+  svg#map{width:100%; height:100%; max-height:100%; display:block; overflow:visible}
+  .route{fill:none; stroke:var(--line); stroke-width:2.5;
+    stroke-dasharray:7 9; stroke-linecap:round}
+  .marker{cursor:default}
+  .marker circle.node{fill:#fff; stroke:var(--line); stroke-width:2.5;
+    transition:fill .3s, stroke .3s, r .3s}
+  .marker text.num{font-family:'Manrope',sans-serif; font-weight:700; font-size:14px;
+    fill:var(--ink-soft); text-anchor:middle; dominant-baseline:central;
+    pointer-events:none; transition:fill .3s}
+  .marker text.lbl{font-family:'Manrope',sans-serif; font-weight:600; font-size:11px;
+    fill:var(--ink-soft); text-anchor:middle; pointer-events:none}
+  .marker.locked{opacity:.4}
+  .marker.locked circle.node{fill:var(--paper-2)}
+  .marker.unlocked{cursor:pointer}
+  .marker.unlocked circle.node{stroke:var(--accent); fill:#fff8ef}
+  .marker.unlocked text.num{fill:var(--accent)}
+  .marker.unlocked:hover circle.node{fill:var(--accent); stroke:var(--accent)}
+  .marker.unlocked:hover text.num{fill:#fff}
+  .marker.done circle.node{fill:var(--accent); stroke:var(--accent)}
+  .marker.done text.num{fill:#fff}
+  .pulse{fill:none; stroke:var(--accent); stroke-width:2; opacity:.6}
+
+  #screen-stop{padding:20px}
+  .stop-card{width:100%; max-width:720px; background:rgba(255,252,245,.9);
+    border:1px solid var(--line); border-radius:26px;
+    padding:clamp(20px,3vw,34px);
+    box-shadow:0 30px 60px -40px rgba(58,46,38,.55), 0 1px 0 rgba(255,255,255,.7) inset;
+    max-height:calc(100vh - 40px); overflow:auto}
+  .stop-top{display:flex; align-items:center; justify-content:space-between;
+    gap:12px; margin-bottom:14px}
+  .stop-badge{font-size:11.5px; letter-spacing:.22em; text-transform:uppercase;
+    font-weight:700; color:var(--accent)}
+  .stop-city{font-size:12px; font-weight:600; color:var(--ink-soft);
+    background:var(--paper-2); padding:5px 12px; border-radius:99px}
+  .stop-title{font-family:'Cormorant Garamond',serif;
+    font-size:clamp(24px,3.4vw,36px); font-weight:600;
+    margin:0 0 14px; line-height:1.1}
+  
+  .media{width:100%; border-radius:18px; overflow:hidden; background:#3a2e26;
+    margin-bottom:18px; display:flex; align-items:center;
+    justify-content:center; position:relative; max-height:55vh;}
+  .media img, .media video{width:100%; height:100%; max-height:55vh; object-fit:contain; display:block;}
+  
+  .media-placeholder{text-align:center; color:var(--ink-soft); font-size:14px;
+    padding:18px; line-height:1.6; border:2px dashed var(--line); border-radius:18px;
+    width:100%; height:100%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:6px}
+  .media-placeholder small{font-size:11.5px; opacity:.75; font-family:ui-monospace,monospace}
+  .fact-text{font-size:clamp(16px,2vw,18px); line-height:1.65;
+    margin:0 0 18px; color:var(--ink)}
+  .question{font-size:clamp(16px,2vw,19px); line-height:1.55;
+    margin:0 0 18px; font-weight:500}
+  .answer-row{display:flex; gap:10px; flex-wrap:wrap}
+  .answer-row input{flex:1 1 220px; min-width:0; font-family:inherit;
+    font-size:16px; padding:14px 18px; border-radius:14px;
+    border:1.5px solid var(--line); background:#fffdf8; color:var(--ink);
+    outline:none; transition:border-color .2s, box-shadow .2s}
+  .answer-row input:focus{border-color:var(--accent);
+    box-shadow:0 0 0 4px rgba(192,96,58,.12)}
+  .feedback{margin-top:14px; font-size:14.5px; font-weight:600;
+    min-height:22px; line-height:1.45}
+  .feedback.ok{color:var(--ok)}
+  .feedback.err{color:var(--err)}
+  .feedback.hint{color:var(--ink-soft); font-weight:500}
+  .feedback.hint b{color:var(--accent); font-weight:700}
+  .stop-foot{margin-top:22px; padding-top:16px; border-top:1px dashed var(--line);
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; flex-wrap:wrap}
+
+  .options{display:flex; flex-direction:column; gap:10px; margin-bottom:6px}
+  .option{appearance:none; border:1.5px solid var(--line); background:#fffdf8;
+    color:var(--ink); font-family:inherit; font-size:15px; font-weight:500;
+    text-align:left; padding:14px 18px; border-radius:14px; cursor:pointer;
+    transition:all .2s; line-height:1.4}
+  .option:hover:not(:disabled){border-color:var(--accent);
+    background:#fff4e8; transform:translateX(3px)}
+  .option.correct{background:#e8f2e5; border-color:var(--ok); color:#3d6b3d}
+  .option.wrong{background:#f7e2dd; border-color:var(--err); color:#8a3a2a}
+  .option:disabled{cursor:not-allowed}
+
+  .photo-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:10px; margin-bottom:14px}
+  .photo-tile{position:relative; aspect-ratio:1/1; border-radius:14px;
+    overflow:hidden; border:2px solid var(--line); cursor:pointer;
+    background:var(--paper-2); transition:all .2s}
+  .photo-tile:hover:not(.disabled){border-color:var(--accent);
+    transform:translateY(-3px); box-shadow:0 8px 20px -8px rgba(192,96,58,.5)}
+  .photo-tile img{width:100%; height:100%; object-fit:cover; display:block}
+  .photo-tile .num{position:absolute; top:6px; left:6px;
+    background:rgba(58,46,38,.85); color:#fff; font-size:12px; font-weight:700;
+    padding:3px 9px; border-radius:99px; z-index:2}
+  .photo-tile.correct{border-color:var(--ok); box-shadow:0 0 0 4px rgba(90,143,90,.25)}
+  .photo-tile.wrong{border-color:var(--err); opacity:.6}
+  .photo-tile.disabled{cursor:not-allowed; pointer-events:none}
+  .photo-tile .ph{width:100%; height:100%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:4px; color:var(--ink-soft);
+    font-size:11px; text-align:center; padding:8px; line-height:1.3}
+  .photo-tile .ph small{font-family:ui-monospace,monospace; font-size:9.5px; opacity:.7}
+
+  .fill-line{font-size:clamp(16px,2vw,19px); line-height:1.8;
+    margin:0 0 18px; font-weight:500}
+  .fill-blank{display:inline-block; min-width:110px; padding:2px 14px;
+    border-bottom:2px solid var(--accent); margin:0 4px; text-align:center;
+    font-weight:700; color:var(--accent)}
+
+  .give-up-wrap{margin-top:14px; display:flex; justify-content:flex-start}
+  .give-up-wrap .btn.ghost{font-size:13.5px; padding:11px 18px; opacity:.85}
+  .give-up-wrap .btn.ghost:hover{opacity:1}
+
+  #screen-final .final-card{max-width:640px; text-align:center;
+    background:rgba(255,252,245,.92); border:1px solid var(--line);
+    border-radius:28px; padding:clamp(24px,4vw,44px);
+    box-shadow:0 40px 80px -50px rgba(58,46,38,.6);
+    max-height:calc(100vh - 40px); overflow:auto}
+  .gift-media{width:100%; aspect-ratio:1/1; max-width:380px; margin:0 auto 22px;
+    border-radius:22px; overflow:hidden; background:var(--paper-2);
+    display:flex; align-items:center; justify-content:center}
+  .gift-media img{width:100%;height:100%;object-fit:cover}
+  .final-title{font-family:'Cormorant Garamond',serif;
+    font-size:clamp(28px,4vw,44px); margin:0 0 12px; font-weight:600}
+  .final-text{color:var(--ink-soft); line-height:1.7; font-size:15.5px; margin:0 0 24px}
+  
+  /* Кнопки управления внизу */
+  .bottom-controls{position:fixed; bottom:12px; right:16px; display:flex; gap:16px; z-index:50; align-items:center;}
+  .ctrl-btn{font-size:11.5px; color:var(--ink-soft); opacity:.55; background:none; border:none;
+    cursor:pointer; font-family:inherit; text-decoration:underline; transition:opacity .2s;}
+  .ctrl-btn:hover{opacity:1;}
+  .ctrl-btn.audio-btn{font-size:20px; text-decoration:none; opacity:.6; transition:transform .2s;}
+  .ctrl-btn.audio-btn:hover{opacity:1; transform:scale(1.1);}
+
+  @media (max-width:560px){
+    .stop-card{border-radius:20px}
+    .media { max-height: 40vh; }
+    .media img, .media video { max-height: 40vh; }
+    .answer-row .btn{width:100%}
+    .photo-grid{grid-template-columns:repeat(2,1fr)}
+    .bottom-controls { gap: 10px; }
+    .intro-warning { font-size: 12.5px; padding: 10px 14px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<audio id="bg-music" src="assets/music.mp3" loop></audio>
+
+<section class="screen active" id="screen-intro">
+  <div class="card">
+    <div class="kicker">Три месяца · одна компания · Китай</div>
+    <h1>Путешествие<br>по нашим воспоминаниям</h1>
+    <p class="lead">
+      Привет. Это не просто сайт — это маршрут по трём месяцам, которые мы провели вместе в Китае.
+      На каждой остановке тебя ждёт вопрос о нас. Отвечай правильно — открывай следующую точку на карте.
+      Дойдёшь до конца — найдёшь то, что я хочу получить в подарок.
+    </p>
+    <button class="btn" id="btn-start">Начать путешествие</button>
+    
+    <!-- Плашка с предупреждением -->
+    <div class="intro-warning">
+      <span class="emoji">🎧</span>
+      <div>После нажатия «Начать» заиграет музыка. Рекомендуем надеть наушники, чтобы избежать палева и лучше погрузиться в атмосферу!</div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="screen-map">
+  <div class="map-head">
+    <h2>Карта нашего пути</h2>
+    <div class="progress">
+      <span id="progress-text">0 / 20</span>
+      <span class="bar"><i id="progress-bar"></i></span>
+    </div>
+  </div>
+  <div class="map-wrap">
+    <svg id="map" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid meet">
+      <g id="route-layer"></g>
+      <g id="markers-layer"></g>
+    </svg>
+  </div>
+</section>
+
+<section class="screen" id="screen-stop">
+  <div class="stop-card">
+    <div class="stop-top">
+      <span class="stop-badge" id="stop-badge">Остановка 1</span>
+      <span class="stop-city" id="stop-city">Тяньцзинь</span>
+    </div>
+    <h2 class="stop-title" id="stop-title"></h2>
+    <div class="media" id="stop-media"></div>
+    <div id="stop-body"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="stop-foot">
+      <button class="btn ghost" id="btn-back">← К карте</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="screen-final">
+  <div class="final-card">
+    <div class="gift-media" id="gift-media"></div>
+    <h2 class="final-title">Ты дошла до конца 💛</h2>
+    <p class="final-text" id="final-text"></p>
+    <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+      <button class="btn ghost" id="btn-final-back">← Вернуться к карте</button>
+      <button class="btn ghost" id="btn-final-restart" style="border-color: var(--accent); color: var(--accent);">Начать заново 🔄</button>
+    </div>
+  </div>
+</section>
+
+<div class="bottom-controls">
+  <button class="ctrl-btn audio-btn" id="btn-audio" title="Включить/выключить музыку">🔇</button>
+  <button class="ctrl-btn" id="btn-restart">начать заново 🔄</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const STOPS = [
+  { id:1, type:'text', city:'Тяньцзинь', title:'Приезд в Тяньцзинь',
+    question:'Первая сложность на нашем пути. Лера потеряла кое-что от своего чемодана. Что именно?',
+    answers:['колесико','колесо','колесик','колёсико','колесико от чемодана'],
+    hint:'Без этого чемодан не хочет ехать, а только кренится набок.',
+    media:{type:'image',src:'assets/01_tianjin.jpg'} },
+
+  { id:2, type:'fact', city:'Тяньцзинь', title:'КФС перед ДР Арины',
+    factText:'Второй день в Китае. Мы ещё совсем ничего не знаем. Зашли в КФС накануне дня рождения Арины — и Арина познакомилась с симпатичным работником, у которого купила пиво. Вот так началось наше знакомство с местной жизнью 😄',
+    media:{type:'image',src:'assets/02_kfc.jpg'} },
+
+  { id:3, type:'text', city:'Универ', title:'Первые пары и знакомство с сигмой',
+    question:'Мы познакомились с сигмой-боем. В начале он был полный аура-фарминг, поэтому хотели заказать ему…',
+    answers:['шапку с миньонами','шапка с миньонами','шапочку с миньонами','шапочка с миньонами','кепку с миньонами','кепка с миньонами','с миньонами','миньоны','миньон','миньонами'],
+    hint:'Жёлтые человечки в очках. И это надевают на голову (шапка или кепка).',
+    media:{type:'image',src:'assets/03_sigma.jpg'} },
+
+  { id:4, type:'text', city:'Пекин', title:'Пекин и Великая Китайская стена',
+    question:'Мы покоряли стену, а в отеле обнаружили кое-что забавное. Что постоянно встречалось в номере Арины и Маши?',
+    answers:['прозрачные двери','прозрачная дверь','стеклянные двери','прозрачные','двери'],
+    hint:'В номере. Между ванной и комнатой. Сквозь них всё видно.',
+    media:{type:'image',src:'assets/04_stena.jpg'} },
+
+  { id:5, type:'text', city:'Пекин', title:'Гид Валерия',
+    question:'В первую поездку в Пекин наш гид Валерия рассказала нам одну историю. Чья история нас растрогала?',
+    answers:['мистер си','мистера си','mr si','mr. si','си','история мистера си'],
+    hint:'Он — мистер. И его имя звучит как одна буква.',
+    media:{type:'video',src:'assets/05_gid.mp4'} },
+
+  { id:6, type:'text', city:'Сентябрь', title:'Сентябрь. «Сумерки»',
+    question:'В сентябре мы смотрели кое-что, и Арина за эту поездку влюбилась в нескольких вампиров. С какого фильма началась её deep love?',
+    answers:['сумерки','сумерках','twilight'],
+    hint:'Сага. Вампир, оборотень и девушка.',
+    media:{type:'image',src:'assets/06_sumerki.jpg'} },
+
+  { id:7, type:'choice', city:'Сентябрь', title:'Плакат на двери',
+    question:'Что висит на двери комнаты меня и Леры? Подсказка: аишка, ты сделаешь мне ням-ням.',
+    options:[
+      {label:'Постер с Нагиевым («阿姨шка, сделаешь мне ням-ням»)', correct:true},
+      {label:'Постер с Миньонами', correct:false},
+      {label:'Плакат с едой', correct:false},
+      {label:'Фото Леона Кеннеди', correct:false}
+    ],
+    media:{type:'image',src:'assets/07_nagiev.jpg'} },
+
+  { id:8, type:'photo-choice', city:'Тяньцзинь', title:'Наша любимая локация',
+    question:'На нашей любимой улице есть... Выбери номер фото с нашей любимой улицей.',
+    photos:[
+      {src:'assets/08_loc1.jpg', correct:false},
+      {src:'assets/08_loc2.jpg', correct:false},
+      {src:'assets/08_loc3.jpg', correct:true},
+      {src:'assets/08_loc4.jpg', correct:false},
+      {src:'assets/08_loc5.jpg', correct:false},
+      {src:'assets/08_loc6.jpg', correct:false}
+    ],
+    hint:'Это там, где три минисо и ккв. Смотри скрин карты ниже.',
+    mapImage:'assets/08_map.jpg' },
+
+  { id:9, type:'text', city:'Тяньцзинь', title:'Маша открыла нам мир аниме',
+    question:'Какое аниме Маша открыла нам, и теперь мы все фанатеем благодаря ей?',
+    answers:['магическая битва','магичку','магичка','jujutsu kaisen','jujutsu','кайзен'],
+    hint:'Магичка. Не Наруто.',
+    media:{type:'image',src:'assets/09_magichka.jpg'} },
+
+  { id:10, type:'choice', city:'Пекин', title:'Universal',
+    question:'С какими персонажами-косплеерами мы сфотографировались в Universal?',
+    options:[
+      {label:'Флинс (а Маргарита ещё с Леонами Кеннеди, Луисом и Ребеккой)', correct:true},
+      {label:'Микки Маус', correct:false},
+      {label:'Гарри Поттер', correct:false},
+      {label:'Человек-паук', correct:false}
+    ],
+    hint:'Все — с одним, а Маргарита — ещё с тремя Леонами и их компанией.',
+    media:{type:'image',src:'assets/10_universal.jpg'} },
+
+  { id:11, type:'text', city:'Чччэнду', title:'Чччэнду. Грязнульки',
+    question:'В какой клуб мы ходили в Чччэнду?',
+    answers:['butterfly','баттерфляй','батерфляй'],
+    hint:'По-английски — бабочка.',
+    media:{type:'video',src:'assets/11_butterfly.mp4'} },
+
+  { id:12, type:'text', city:'Чччэнду', title:'Девиз для похода в Butterfly',
+    question:'А какой был наш девиз для похода в Butterfly?',
+    answers:['соблюдали субординацию','субординация','субординацию'],
+    hint:'Мы вели себя очень сдержанно и по правилам.',
+    media:{type:'video',src:'assets/12_subordinacia.mp4'} },
+
+  { id:13, type:'fill', city:'После Чччэнду', title:'МАША, ТЫ ДУРА?',
+    fillBefore:'Потому что в коридоре стоял не парень, а',
+    fillAfter:'.',
+    question:'Почему мы сказали «Маша, ты дура?» — впиши пропущенное слово (принимаем два варианта).',
+    answers:['爷爷','кевин','kevin','yeye','ye ye'],
+    hint:'Либо китайское «дедушка», либо его имя.',
+    media:{type:'video',src:'assets/13_masha.mp4'} },
+
+  { id:14, type:'text', city:'Про Машу', title:'Ребёнок Маши',
+    question:'А как зовут ребёнка Маши?',
+    answers:['шушик','шушика','шушику','shushik'],
+    hint:'Звучит как что-то маленькое и очень милое. На «Ш».',
+    media:{type:'image',src:'assets/14_shushik.jpg'} },
+
+  { id:15, type:'text', city:'Чунцин', title:'Чунцин',
+    question:'Какая фраза у нас ассоциируется с Чунцином? Подсказка: мы говорили её чаще, чем 你好.',
+    answers:['不用，谢谢','谢谢，不用','不用谢谢','谢谢不用','bu yong xie xie','xie xie bu yong','buyong','不用'],
+    hint:'«Не надо, спасибо» — вежливый отказ.',
+    media:{type:'image',src:'assets/15_chongqing.jpg'} },
+
+  { id:16, type:'text', city:'Пекин #2', title:'Ночной клуб. Розочка',
+    question:'Как мы называем парня с розовыми волосами и фоторужьём, с которым познакомились в последний раз в Пекине в ночном клубе?',
+    answers:['розочка','розочку','роза'],
+    hint:'Уменьшительно-ласкательно от цветка.',
+    media:{type:'image',src:'assets/16_rozochka.jpg'} },
+
+  { id:17, type:'text', city:'Пекин #2', title:'Девиз вечера',
+    question:'А какой девиз был у нас в тот вечер в клубе?',
+    answers:['девочки работаем','девочки, работаем','работаем','девочки работаем!'],
+    hint:'Два слова. Первое — про нас, второе — призыв к действию.',
+    media:{type:'video',src:'assets/17_deviz.mp4'} },
+
+  { id:18, type:'text', city:'Пекин #2', title:'Болоньеза',
+    question:'Смотрим видео, где Лера говорит, что хочет кушать. Что она в итоге поела?',
+    answers:['болоньеза','болоньезе','болоньяза','болоньез'],
+    hint:'Паста с мясным соусом по-болонски.',
+    media:{type:'video',src:'assets/18_boloneza.mp4'} },
+
+  { id:19, type:'text', city:'Тяньцзинь', title:'Первый снег и найшу',
+    question:'Как называется непонятный чудик-мем из китайского доуина, с которым у нас ассоциируется первый снег?',
+    answers:['найшу','naishu','най шу','най-шу'],
+    hint:'Похоже на «найшу». Два слога.',
+    media:{type:'image',src:'assets/19_naishu.jpg'} },
+
+  { id:20, type:'final', city:'Сейчас', title:'Финал' }
+];
+
+const GIFT = { type:'image', src:'assets/gift.jpg' };
+const FINAL_TEXT = 'Спасибо, что приняла участие в моём квесте, надеюсь, тебе было приятно вспомнить наше совместное путешествие! Спасибо тебе большое за проведённое время вместе — пусть эта поездка останется в наших сердцах до конца!';
+
+/* ============================================================
+   ЛОГИКА
+   ============================================================ */
+const LS_KEY = 'quest_progress_v2';
+let progress = loadProgress();
+
+function loadProgress(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const p = JSON.parse(raw);
+      return { done: p.done || [], attempts: p.attempts || {} };
+    }
+  }catch(e){}
+  return { done: [], attempts: {} };
+}
+function saveProgress(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(progress)); }catch(e){}
+}
+function isDone(id){ return progress.done.includes(id); }
+function isUnlocked(id){
+  if(id === STOPS[0].id) return true;
+  const idx = STOPS.findIndex(s => s.id === id);
+  if(idx <= 0) return false;
+  return isDone(STOPS[idx-1].id);
+}
+function currentStopId(){
+  const next = STOPS.find(s => !isDone(s.id));
+  return next ? next.id : null;
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  if(window.gsap){
+    gsap.fromTo(el, {opacity:0}, {opacity:1, duration:.4, ease:'power2.out'});
+    const inner = el.querySelector('.card, .stop-card, .final-card, .map-wrap');
+    if(inner) gsap.fromTo(inner, {y:18, scale:.985},
+      {y:0, scale:1, duration:.55, ease:'power3.out', delay:.05});
+  }
+}
+
+/* ---------- карта ---------- */
+function buildMap(){
+  const routeLayer = document.getElementById('route-layer');
+  const markersLayer = document.getElementById('markers-layer');
+  routeLayer.innerHTML = ''; markersLayer.innerHTML = '';
+
+  const pts = [];
+  const N = STOPS.length;
+  for(let i=0;i<N;i++){
+    const row = Math.floor(i/5), col = i%5;
+    const x = 100 + col*180 + (row%2)*40;
+    const y = 130 + row*145 + (col%2)*25;
+    pts.push({x,y});
+  }
+
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for(let i=1;i<pts.length;i++){
+    const a = pts[i-1], b = pts[i];
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const dx = b.x-a.x, dy = b.y-a.y;
+    const cx = mx - dy*0.15, cy = my + dx*0.15;
+    d += ` Q ${cx} ${cy} ${b.x} ${b.y}`;
+  }
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d', d);
+  path.setAttribute('class','route');
+  routeLayer.appendChild(path);
+
+  STOPS.forEach((stop, i) => {
+    const pos = pts[i];
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','marker');
+    g.dataset.id = stop.id;
+
+    const pulse = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    pulse.setAttribute('cx',pos.x); pulse.setAttribute('cy',pos.y);
+    pulse.setAttribute('r',24); pulse.setAttribute('class','pulse');
+    pulse.style.display='none';
+    g.appendChild(pulse);
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',pos.x); c.setAttribute('cy',pos.y);
+    c.setAttribute('r',18); c.setAttribute('class','node');
+    g.appendChild(c);
+
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',pos.x); t.setAttribute('y',pos.y);
+    t.setAttribute('class','num'); t.textContent = stop.id;
+    g.appendChild(t);
+
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x',pos.x); lbl.setAttribute('y',pos.y+32);
+    lbl.setAttribute('class','lbl'); lbl.textContent = stop.city;
+    g.appendChild(lbl);
+
+    g.addEventListener('click', () => {
+      if(!isUnlocked(stop.id)) return;
+      openStop(stop.id);
+    });
+    markersLayer.appendChild(g);
+  });
+  refreshMap();
+}
+
+function refreshMap(){
+  const cur = currentStopId();
+  document.querySelectorAll('.marker').forEach(g => {
+    const id = Number(g.dataset.id);
+    g.classList.remove('locked','unlocked','done','current');
+    const pulse = g.querySelector('.pulse');
+    if(isDone(id)){
+      g.classList.add('done'); if(pulse) pulse.style.display='none';
+    } else if(isUnlocked(id)){
+      g.classList.add('unlocked');
+      if(id === cur){
+        g.classList.add('current');
+        if(pulse){
+          pulse.style.display='';
+          if(window.gsap){
+            gsap.killTweensOf(pulse);
+            gsap.fromTo(pulse,{attr:{r:18},opacity:.7},
+              {attr:{r:34},opacity:0,duration:1.6,repeat:-1,ease:'power1.out'});
+          }
+        }
+      }
+    } else {
+      g.classList.add('locked'); if(pulse) pulse.style.display='none';
+    }
+  });
+  const doneCount = progress.done.length;
+  document.getElementById('progress-text').textContent = `${doneCount} / ${STOPS.length}`;
+  document.getElementById('progress-bar').style.width = (doneCount/STOPS.length*100)+'%';
+}
+
+/* ---------- нормализация ---------- */
+function norm(s){
+  return String(s).toLowerCase().replace(/ё/g,'е')
+    .replace(/[\s\.,!?;:'"()\[\]{}，。、；：""''！？（）【】《》\-_/\\…]+/g,'')
+    .trim();
+}
+function checkAnswer(input, answers){
+  const u = norm(input);
+  if(!u) return false;
+  return answers.some(a => {
+    const n = norm(a);
+    if(!n) return false;
+    if(u === n) return true;
+    if(u.includes(n)) return true;
+    if(n.includes(u) && u.length >= 3) return true;
+    return false;
+  });
+}
+
+/* ---------- открытие стопа ---------- */
+let activeStop = null;
+
+function openStop(id){
+  const stop = STOPS.find(s => s.id === id);
+  if(!stop) return;
+  if(stop.type === 'final'){ openFinal(); return; }
+  activeStop = stop;
+
+  document.getElementById('stop-badge').textContent = `Остановка ${stop.id}`;
+  document.getElementById('stop-city').textContent = stop.city;
+  document.getElementById('stop-title').textContent = stop.title;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+
+  renderMedia(document.getElementById('stop-media'), stop.media);
+  renderBody(stop);
+
+  showScreen('screen-stop');
+}
+
+function renderMedia(container, media){
+  container.innerHTML = '';
+  if(!media || !media.src){
+    container.style.display='none';
+    return;
+  }
+  container.style.display='';
+  if(media.type === 'video'){
+    const v = document.createElement('video');
+    v.src = media.src; v.controls = true; v.playsInline = true; v.preload='metadata';
+    v.onerror = () => {
+      container.innerHTML='';
+      container.appendChild(placeholderEl('🎥 здесь будет видео', media.src));
+    };
+    container.appendChild(v);
+  } else {
+    const img = document.createElement('img');
+    img.src = media.src; img.alt='';
+    img.onerror = () => {
+      container.innerHTML='';
+      container.appendChild(placeholderEl('📷 здесь будет фото', media.src));
+    };
+    container.appendChild(img);
+  }
+}
+function placeholderEl(title, sub){
+  const div = document.createElement('div');
+  div.className = 'media-placeholder';
+  const parts = title.split(' ');
+  div.innerHTML = `<div style="font-size:26px">${parts[0]}</div>
+                   <div>${parts.slice(1).join(' ')}</div>
+                   <small>${sub||''}</small>`;
+  return div;
+}
+
+/* ---------- рендер тела стопа по типу ---------- */
+function renderBody(stop){
+  const body = document.getElementById('stop-body');
+  body.innerHTML = '';
+
+  if(stop.type === 'fact'){
+    const p = document.createElement('p');
+    p.className = 'fact-text';
+    p.textContent = stop.factText;
+    body.appendChild(p);
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = 'Дальше →';
+    btn.onclick = () => markDoneAndNext(stop.id);
+    body.appendChild(btn);
+    return;
+  }
+
+  if(stop.type === 'text'){
+    body.appendChild(questionEl(stop.question));
+    body.appendChild(answerInputRow(stop));
+    body.appendChild(giveUpBtn(stop, () => revealTextAnswer(stop)));
+    return;
+  }
+
+  if(stop.type === 'fill'){
+    const p = document.createElement('p');
+    p.className = 'fill-line';
+    p.innerHTML = `${stop.fillBefore} <span class="fill-blank">?</span>${stop.fillAfter}`;
+    body.appendChild(p);
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.style.fontSize = '14.5px';
+    q.style.color = 'var(--ink-soft)';
+    q.textContent = stop.question;
+    body.appendChild(q);
+    body.appendChild(answerInputRow(stop));
+    body.appendChild(giveUpBtn(stop, () => revealTextAnswer(stop)));
+    return;
+  }
+
+  if(stop.type === 'choice'){
+    body.appendChild(questionEl(stop.question));
+    const wrap = document.createElement('div');
+    wrap.className = 'options';
+    stop.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.className = 'option';
+      b.textContent = `${String.fromCharCode(65+i)}) ${opt.label}`;
+      b.onclick = () => handleChoice(stop, b, opt);
+      wrap.appendChild(b);
+    });
+    body.appendChild(wrap);
+    body.appendChild(giveUpBtn(stop, () => revealChoiceAnswer(stop)));
+    return;
+  }
+
+  if(stop.type === 'photo-choice'){
+    body.appendChild(questionEl(stop.question));
+    if(stop.mapImage){
+      const mapBox = document.createElement('div');
+      mapBox.className = 'media';
+      mapBox.style.marginBottom = '14px';
+      const img = document.createElement('img');
+      img.src = stop.mapImage; img.alt='';
+      img.onerror = () => {
+        mapBox.innerHTML='';
+        mapBox.appendChild(placeholderEl('🗺️ здесь будет скрин карты', stop.mapImage));
+      };
+      mapBox.appendChild(img);
+      body.appendChild(mapBox);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'photo-grid';
+    stop.photos.forEach((ph, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'photo-tile';
+      tile.dataset.idx = i;
+      const num = document.createElement('div');
+      num.className = 'num';
+      num.textContent = `Фото ${i+1}`;
+      tile.appendChild(num);
+      const img = document.createElement('img');
+      img.src = ph.src; img.alt = `Фото ${i+1}`;
+      img.onerror = () => {
+        img.remove();
+        const ph2 = document.createElement('div');
+        ph2.className = 'ph';
+        ph2.innerHTML = `<div>📷 Фото ${i+1}</div><small>${ph.src}</small>`;
+        tile.appendChild(ph2);
+      };
+      tile.appendChild(img);
+      tile.onclick = () => handlePhotoChoice(stop, tile, ph, i);
+      grid.appendChild(tile);
+    });
+    body.appendChild(grid);
+    body.appendChild(giveUpBtn(stop, () => revealPhotoAnswer(stop)));
+    return;
+  }
+}
+
+function questionEl(text){
+  const p = document.createElement('p');
+  p.className = 'question';
+  p.textContent = text;
+  return p;
+}
+
+function giveUpBtn(stop, onClick){
+  const wrap = document.createElement('div');
+  wrap.className = 'give-up-wrap';
+  const b = document.createElement('button');
+  b.className = 'btn ghost';
+  b.textContent = 'Затрудняюсь ответить';
+  b.onclick = onClick;
+  wrap.appendChild(b);
+  return wrap;
+}
+
+function answerInputRow(stop){
+  const row = document.createElement('div');
+  row.className = 'answer-row';
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.autocomplete = 'off';
+  inp.placeholder = 'Твой ответ…';
+  inp.id = 'answer-input';
+  const btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = 'Ответить';
+  btn.id = 'btn-check';
+  row.appendChild(inp);
+  row.appendChild(btn);
+
+  const submit = () => {
+    const fb = document.getElementById('feedback');
+    const val = inp.value.trim();
+    if(!val){
+      fb.className = 'feedback err';
+      fb.textContent = 'Напиши хоть что-нибудь 🙂';
+      return;
+    }
+    if(checkAnswer(val, stop.answers)){
+      fb.className = 'feedback ok';
+      fb.textContent = 'Верно! Открываем следующую точку…';
+      inp.disabled = true; btn.disabled = true;
+      markDoneAndNext(stop.id);
+    } else {
+      progress.attempts[stop.id] = (progress.attempts[stop.id]||0) + 1;
+      saveProgress();
+      const n = progress.attempts[stop.id];
+      if(n >= 2 && stop.hint){
+        fb.className = 'feedback hint';
+        fb.innerHTML = `<b style="color:var(--err)">Не то.</b> Подсказка: ${stop.hint}`;
+      } else {
+        fb.className = 'feedback err';
+        fb.textContent = 'Не то. Попробуй ещё раз.';
+      }
+      if(window.gsap) gsap.fromTo(inp,{x:-6},{x:0,duration:.4,ease:'elastic.out(1,0.3)'});
+    }
+  };
+  btn.onclick = submit;
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter') submit(); });
+
+  setTimeout(() => inp.focus(), 400);
+  return row;
+}
+
+function handleChoice(stop, btnEl, opt){
+  const fb = document.getElementById('feedback');
+  if(opt.correct){
+    btnEl.classList.add('correct');
+    document.querySelectorAll('.option').forEach(b => b.disabled = true);
+    fb.className = 'feedback ok';
+    fb.textContent = 'Верно! Открываем следующую точку…';
+    markDoneAndNext(stop.id);
+  } else {
+    btnEl.classList.add('wrong');
+    btnEl.disabled = true;
+    progress.attempts[stop.id] = (progress.attempts[stop.id]||0) + 1;
+    saveProgress();
+    const n = progress.attempts[stop.id];
+    if(n >= 2 && stop.hint){
+      fb.className = 'feedback hint';
+      fb.innerHTML = `<b style="color:var(--err)">Не то.</b> Подсказка: ${stop.hint}`;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = 'Не то. Попробуй ещё вариант.';
+    }
+  }
+}
+
+function handlePhotoChoice(stop, tile, ph, idx){
+  const fb = document.getElementById('feedback');
+  if(ph.correct){
+    tile.classList.add('correct');
+    document.querySelectorAll('.photo-tile').forEach(t => t.classList.add('disabled'));
+    fb.className = 'feedback ok';
+    fb.textContent = 'Верно! Открываем следующую точку…';
+    markDoneAndNext(stop.id);
+  } else {
+    tile.classList.add('wrong');
+    tile.classList.add('disabled');
+    progress.attempts[stop.id] = (progress.attempts[stop.id]||0) + 1;
+    saveProgress();
+    const n = progress.attempts[stop.id];
+    if(n >= 2 && stop.hint){
+      fb.className = 'feedback hint';
+      fb.innerHTML = `<b style="color:var(--err)">Не то.</b> Подсказка: ${stop.hint}`;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = 'Не то фото. Попробуй другое.';
+    }
+  }
+}
+
+/* ---------- «Затрудняюсь ответить» ---------- */
+function revealTextAnswer(stop){
+  const fb = document.getElementById('feedback');
+  const correct = stop.answers[0];
+  const inp = document.getElementById('answer-input');
+  if(inp){ inp.value = correct; inp.disabled = true; }
+  const btnCheck = document.getElementById('btn-check');
+  if(btnCheck) btnCheck.disabled = true;
+  fb.className = 'feedback hint';
+  fb.innerHTML = `<b>Правильный ответ:</b> ${correct}`;
+  setTimeout(() => markDoneAndNext(stop.id), 3000);
+}
+
+function revealChoiceAnswer(stop){
+  const fb = document.getElementById('feedback');
+  const correctOpt = stop.options.find(o => o.correct);
+  document.querySelectorAll('.option').forEach((b, i) => {
+    if(stop.options[i].correct) b.classList.add('correct');
+    b.disabled = true;
+  });
+  fb.className = 'feedback hint';
+  fb.innerHTML = `<b>Правильный ответ:</b> ${correctOpt.label}`;
+  setTimeout(() => markDoneAndNext(stop.id), 3000);
+}
+
+function revealPhotoAnswer(stop){
+  const fb = document.getElementById('feedback');
+  const correctIdx = stop.photos.findIndex(p => p.correct);
+  document.querySelectorAll('.photo-tile').forEach((t, i) => {
+    if(i === correctIdx) t.classList.add('correct');
+    else t.classList.add('disabled');
+    t.classList.add('disabled');
+  });
+  fb.className = 'feedback hint';
+  fb.innerHTML = `<b>Правильный ответ:</b> Фото ${correctIdx + 1}`;
+  setTimeout(() => markDoneAndNext(stop.id), 3000);
+}
+
+/* ---------- переход к следующему стопу ---------- */
+function markDoneAndNext(stopId){
+  if(!isDone(stopId)){
+    progress.done.push(stopId);
+    saveProgress();
+  }
+  if(window.gsap){
+    gsap.fromTo('.stop-card',
+      {boxShadow:'0 0 0 0 rgba(90,143,90,0)'},
+      {boxShadow:'0 0 0 8px rgba(90,143,90,.18)', duration:.4, yoyo:true, repeat:1});
+  }
+  setTimeout(() => {
+    const idx = STOPS.findIndex(s => s.id === stopId);
+    const next = STOPS[idx+1];
+    if(!next || next.type === 'final'){ openFinal(); return; }
+    buildMap();
+    showScreen('screen-map');
+  }, 1100);
+}
+
+/* ---------- финал ---------- */
+function openFinal(){
+  const box = document.getElementById('gift-media');
+  box.innerHTML = '';
+  if(GIFT && GIFT.src){
+    const img = document.createElement('img');
+    img.src = GIFT.src; img.alt = 'Подарок';
+    img.onerror = () => {
+      box.innerHTML='';
+      box.appendChild(placeholderEl('🎁 здесь будет скрин подарка', GIFT.src));
+    };
+    box.appendChild(img);
+  } else {
+    box.appendChild(placeholderEl('🎁 здесь будет скрин подарка','assets/gift.jpg'));
+  }
+  document.getElementById('final-text').textContent = FINAL_TEXT;
+  showScreen('screen-final');
+  if(window.gsap) gsap.fromTo('.final-card',
+    {scale:.94, opacity:0},{scale:1, opacity:1, duration:.7, ease:'power3.out'});
+}
+
+/* ---------- музыка ---------- */
+const bgMusic = document.getElementById('bg-music');
+const btnAudio = document.getElementById('btn-audio');
+let musicStarted = false;
+
+function startMusic() {
+  if (!musicStarted) {
+    bgMusic.volume = 0.4;
+    bgMusic.play().then(() => {
+      btnAudio.textContent = '🔊';
+      musicStarted = true;
+    }).catch(e => {
+      console.log("Браузер заблокировал автоплей:", e);
+    });
+  }
+}
+
+btnAudio.addEventListener('click', () => {
+  if (bgMusic.paused) {
+    bgMusic.play();
+    btnAudio.textContent = '🔊';
+  } else {
+    bgMusic.pause();
+    btnAudio.textContent = '🔇';
+  }
+});
+
+/* ---------- РЕСТАРТ ---------- */
+function restartQuest() {
+  if(confirm('Начать путешествие заново? Весь прогресс сбросится.')){
+    progress = { done: [], attempts: {} };
+    saveProgress();
+    
+    bgMusic.pause();
+    bgMusic.currentTime = 0;
+    btnAudio.textContent = '🔇';
+    musicStarted = false;
+
+    buildMap();
+    showScreen('screen-intro');
+  }
+}
+
+/* ---------- события ---------- */
+document.getElementById('btn-start').addEventListener('click', () => {
+  startMusic();
+  buildMap();
+  showScreen('screen-map');
+});
+document.getElementById('btn-back').addEventListener('click', () => {
+  buildMap();
+  showScreen('screen-map');
+});
+document.getElementById('btn-final-back').addEventListener('click', () => {
+  buildMap();
+  showScreen('screen-map');
+});
+
+document.getElementById('btn-restart').addEventListener('click', restartQuest);
+document.getElementById('btn-final-restart').addEventListener('click', restartQuest);
+
+/* ---------- init ---------- */
+buildMap();
+if(progress.done.length > 0) showScreen('screen-map');
+</script>
+</body>
+</html>
